@@ -24,6 +24,8 @@ const FinancialCard: React.FC<Props> = ({ pedido, valorVendaEfetivo, onAddPaymen
   const totalLiquidado = isConcluido ? settlement.liquidado : totalEstruturado;
   const saldoRestante = Math.max(0, valorVendaEfetivo - totalLiquidado);
 
+  if (pedido.status === 'CANCELADO') return <div className="dc-panel space-y-2"><h3 className="dc-section-title font-semibold">Composição do Recebimento</h3><p className="text-sm text-rose-700">Venda cancelada. Nenhum recebimento ou parcela ativa desta venda deve compor o financeiro.</p></div>;
+
   return (
     <div className="dc-panel animate-in slide-in-from-bottom-6 duration-700 w-full">
       {/* Header do Card com Botão de Ação */}

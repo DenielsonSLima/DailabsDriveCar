@@ -1,5 +1,13 @@
 # Histórico de Alterações do Projeto
 
+## [2026-12-28] — Cancelamento de venda de lote com estorno
+
+- Ação no pedido de venda e na aba Saídas, com confirmação explícita do montante recebido e retorno ao estoque.
+- RPC atômica restrita aos administradores da organização; valida origem, saldos, vínculos e valor confirmado, preserva auditoria e evita estorno duplicado. Não realiza reembolso bancário externo.
+- Mudança aditiva: cancelamento legado sem recebimento preservado; título e venda cancelados não compõem indicadores ativos.
+
+---
+
 ## [2026-07-23] — Fix: Correção de Layout, Deslocamento e Paginação no PDF do Caixa
 
 **O que foi feito:**

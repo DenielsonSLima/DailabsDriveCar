@@ -71,6 +71,8 @@ try {
   expectRpc('identificar_unidade_lote', { p_veiculo_id: 'unit', p_chassi: 'X', p_placa: null });
   await LotesService.cancelarVenda('sale');
   expectRpc('cancelar_venda_lote', { p_venda_id: 'sale' });
+  await LotesService.estornarCancelarVenda('sale', 8400);
+  expectRpc('estornar_cancelar_venda_lote', { p_venda_id: 'sale', p_recebido_esperado: 8400 });
   await LotesService.encerrar('batch');
   expectRpc('encerrar_lote', { p_lote_id: 'batch' });
 

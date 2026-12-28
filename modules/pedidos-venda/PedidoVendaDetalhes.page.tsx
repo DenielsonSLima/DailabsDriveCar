@@ -14,6 +14,9 @@ import {
 import { IPedidoVenda, IVendaPagamento } from './pedidos-venda.types';
 import { EstoqueService } from '../estoque/estoque.service';
 import ConfirmModal from '../../components/ConfirmModal';
+import { LotesService, invalidarLotes } from '../lotes/lotes.service';
+import { getSaleSettlement } from './utils/payment-schedule';
+import { useAuthStore } from '../../store/auth.store';
 
 // Componentes Reestruturados (Ordem Linear)
 import HeaderVenda from './components/details/HeaderVenda';
@@ -30,6 +33,8 @@ const PedidoVendaDetalhesPage: React.FC = () => {
   const location = useLocation();
   const { id } = useParams();
   const queryClient = useQueryClient();
+  const profile = useAuthStore(state => state.profile);
+  const canCancelLote = ['ADMIN', 'OWNER'].includes(String(profile?.role || '').toUpperCase());
   const vehicleSectionRef = useRef<HTMLElement | null>(null);
   const [pedido, setPedido] = useState<IPedidoVenda | null>(null);
   const [veiculosDisponiveis, setVeiculosDisponiveis] = useState([]);
@@ -38,6 +43,7 @@ const PedidoVendaDetalhesPage: React.FC = () => {
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [cancelLote, setCancelLote] = useState<{ recebido: number; unidades: number } | null>(null);
   const [unlinkVehicleId, setUnlinkVehicleId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error', message: string } | null>(null);
   const shouldOpenVehicleSelector = new URLSearchParams(location.search).get('adicionar-veiculo') === '1';
@@ -259,6 +265,25 @@ const PedidoVendaDetalhesPage: React.FC = () => {
     }
   };
 
+  const handleCancelLote = async () => {
+    if (!pedido?.lote_id || !cancelLote || actionLoading || pedido.status !== 'CONCLUIDO') return;
+    setActionLoading(true);
+    try {
+      await LotesService.estornarCancelarVenda(pedido.id, cancelLote.recebido);
+      setCancelLote(null);
+      await invalidarLotes(queryClient, pedido.lote_id);
+      invalidatePedidoVendaFullChange(queryClient, pedido.id);
+      await loadData(true);
+      showNotification('success', 'Venda cancelada, recebimentos estornados e unidades devolvidas ao estoque.');
+    } catch (e: any) {
+      setCancelLote(null);
+      await loadData(true);
+      showNotification('error', 'Não foi possível cancelar: ' + (e.message || 'Tente novamente.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleDeleteSale = async () => {
     if (!pedido) return;
     setActionLoading(true);
@@ -303,16 +328,16 @@ const PedidoVendaDetalhesPage: React.FC = () => {
         loadingAction={actionLoading}
         canConfirm={isFinanceiroOK}
         onManageLote={() => navigate(`/lotes/${pedido.lote_id}`)}
+        onCancelLote={canCancelLote && pedido.lote_id && pedido.titulos ? () => setCancelLote({ recebido: getSaleSettlement(pedido.titulos || []).recebido, unidades: pedido.quantidade_lote || 1 }) : undefined}
       />
 
       {/* 2. Dados do Comprador e Vendedor */}
       <InfoVendaCompradorHeader pedido={pedido} />
 
-      {/* 3. KPIs Individuais de Sócios */}
-      <VendaPartnersResultKpis pedido={pedido} />
-
-      {/* 4. KPIs de Rentabilidade Gerais */}
-      <VendaAnalyticsKpis pedido={pedido} />
+      {pedido.status !== 'CANCELADO' && <>
+        <VendaPartnersResultKpis pedido={pedido} />
+        <VendaAnalyticsKpis pedido={pedido} />
+      </>}
 
       {/* 5. Ativo Negociado (Padrão Grid Fixo 380px) */}
       <section ref={vehicleSectionRef} className="dc-panel md:p-6">
@@ -361,6 +386,17 @@ const PedidoVendaDetalhesPage: React.FC = () => {
           isLoading={actionLoading}
         />
       )}
+
+      <ConfirmModal
+        isOpen={!!cancelLote}
+        onClose={() => setCancelLote(null)}
+        onConfirm={handleCancelLote}
+        title="Cancelar venda e estornar recebimentos?"
+        message={`Você realmente deseja cancelar esta venda? O valor recebido de ${(cancelLote?.recebido || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} será estornado no financeiro, as parcelas serão canceladas e ${cancelLote?.unidades || 1} unidade(s) voltarão ao estoque. O histórico ficará registrado. Não será enviado PIX ou reembolso bancário automático.`}
+        confirmText="Sim, cancelar e estornar"
+        cancelText="Voltar"
+        isLoading={actionLoading}
+      />
 
       <ConfirmModal
         isOpen={showDelete}

@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ITitulo } from '../financeiro/financeiro.types';
 import { LotesService, invalidarLotes } from './lotes.service';
-import { calcularIndicadoresLote, getTituloPendente } from './lotes.utils';
+import { calcularIndicadoresLote, getTituloPendente, getVendaRecebimentos } from './lotes.utils';
 import type { ILoteCatalogos, ILoteUnidade } from './lotes.types';
 import { LoteBaixaForm, LoteDespesaForm, LoteVendaForm, LoteIdentificacaoForm } from './components/LoteForms';
 import { ErrorMessage, LoteModal, primaryClass, secondaryClass } from './components/LoteUi';
@@ -14,6 +14,8 @@ import LoteEntrada from './components/details/LoteEntrada';
 import LoteDespesas from './components/details/LoteDespesas';
 import LoteSaidas from './components/details/LoteSaidas';
 import LoteFinanceiro from './components/details/LoteFinanceiro';
+import { useAuthStore } from '../../store/auth.store';
+import { money } from './components/LoteUi';
 import type { LoteDetalhesTab } from './components/details/LoteDetailUi';
 
 const tabs: Array<{ id: LoteDetalhesTab; label: string }> = [
@@ -38,12 +40,14 @@ export default function LoteDetalhesPage() {
     }, { replace: true });
   };
   const queryClient = useQueryClient();
+  const profile = useAuthStore(state => state.profile);
+  const canEstornar = ['ADMIN', 'OWNER'].includes(String(profile?.role || '').toUpperCase());
   const query = useQuery({ queryKey: ['lote_detalhes', id], queryFn: () => LotesService.getById(id!), enabled: !!id });
   const catalogos = useQuery({ queryKey: ['lotes_catalogos'], queryFn: () => LotesService.getCatalogos() });
   const [form, setForm] = useState<'despesa' | 'venda' | 'quantidade' | null>(null);
   const [titulo, setTitulo] = useState<ITitulo | null>(null);
   const [identificacao, setIdentificacao] = useState<ILoteUnidade | null>(null);
-  const [confirm, setConfirm] = useState<{ type: 'cancelar'; id: string } | { type: 'encerrar' } | null>(null);
+  const [confirm, setConfirm] = useState<{ type: 'cancelar'; id: string; recebido: number } | { type: 'encerrar' } | null>(null);
   const [notice, setNotice] = useState('');
   const detalhes = query.data;
   const refresh = async () => { await invalidarLotes(queryClient, id, detalhes?.lote.pedido_id); };
@@ -51,7 +55,7 @@ export default function LoteDetalhesPage() {
     if (!id) return;
     return LotesService.subscribe(id, () => { void invalidarLotes(queryClient, id); });
   }, [id, queryClient]);
-  const confirmMutation = useMutation({ mutationFn: async () => { if (confirm?.type === 'cancelar') await LotesService.cancelarVenda(confirm.id); else if (confirm?.type === 'encerrar') await LotesService.encerrar(id!); }, onSuccess: async () => { const message = confirm?.type === 'cancelar' ? 'Venda cancelada e unidades devolvidas ao saldo.' : 'Lote encerrado.'; setConfirm(null); await refresh(); setNotice(message); } });
+  const confirmMutation = useMutation({ mutationFn: async () => { if (confirm?.type === 'cancelar') { if (canEstornar) await LotesService.estornarCancelarVenda(confirm.id, confirm.recebido); else await LotesService.cancelarVenda(confirm.id); } else if (confirm?.type === 'encerrar') await LotesService.encerrar(id!); }, onSuccess: async () => { const message = confirm?.type === 'cancelar' ? 'Venda cancelada, recebimentos estornados e unidades devolvidas ao saldo.' : 'Lote encerrado.'; setConfirm(null); await refresh(); setNotice(message); } });
   if (query.isPending) return <div role="status" className="flex min-h-[50vh] items-center justify-center text-sm font-semibold text-slate-500">Carregando o controle do lote…</div>;
   if (!detalhes) return <div className="mx-auto max-w-xl space-y-4 p-6"><h1 className="dc-page-title text-xl font-semibold text-slate-900">Não foi possível abrir o lote</h1><ErrorMessage error={query.error || new Error('Lote não encontrado.')} /><button className={secondaryClass} onClick={() => query.refetch()}>Tentar novamente</button><Link className="ml-4 text-sm font-bold text-indigo-600" to="/pedidos-compra">Voltar às compras</Link></div>;
   const stats = calcularIndicadoresLote(detalhes);
@@ -118,7 +122,8 @@ export default function LoteDetalhesPage() {
         catalogos={catalogos.data}
         canCreate={canCreate}
         onReceber={setTitulo}
-        onCancelar={vendaId => { confirmMutation.reset(); setConfirm({ type: 'cancelar', id: vendaId }); }}
+        canEstornar={canEstornar}
+        onCancelar={vendaId => { confirmMutation.reset(); setConfirm({ type: 'cancelar', id: vendaId, recebido: getVendaRecebimentos(detalhes, vendaId).recebido }); }}
         onRegistrar={() => setForm('venda')}
       />}
     </section>
@@ -133,6 +138,6 @@ export default function LoteDetalhesPage() {
     }} catalogos={catalogos.data} disponiveis={stats.disponiveis} onClose={() => setForm(null)} onSave={async (data, requestId) => { await LotesService.registrarVenda(id!, data, requestId); await refresh(); setNotice('Venda registrada. Quantidade e recebimentos atualizados.'); }} />}
     {titulo && catalogos.data && <LoteBaixaForm titulo={titulo} catalogos={catalogos.data} pendente={getTituloPendente(titulo)} onClose={() => setTitulo(null)} onSave={async data => { await LotesService.baixarTitulo(data); await refresh(); setNotice('Baixa financeira registrada.'); }} />}
     {identificacao && <LoteIdentificacaoForm unidade={identificacao} onClose={() => setIdentificacao(null)} onSave={async data => { await LotesService.identificarUnidade(data); await refresh(); setNotice('Identificação da unidade atualizada.'); }} />}
-    {confirm && <LoteModal title={confirm.type === 'cancelar' ? 'Cancelar esta venda?' : 'Encerrar o lote?'} busy={confirmMutation.isPending} onClose={() => setConfirm(null)}><div className="space-y-5"><p className="text-sm leading-relaxed text-slate-600">{confirm.type === 'cancelar' ? 'As unidades voltarão ao saldo do lote e as contas pendentes desta venda serão canceladas. Uma venda com recebimentos precisa ser tratada pelo financeiro.' : 'Confira o resultado e os pagamentos. O encerramento exige todas as unidades vendidas e nenhuma conta em aberto.'}</p><ErrorMessage error={confirmMutation.error} /><div className="flex justify-end gap-3"><button className={secondaryClass} disabled={confirmMutation.isPending} onClick={() => setConfirm(null)}>Voltar</button><button className={primaryClass} disabled={confirmMutation.isPending} onClick={() => confirmMutation.mutate()}>{confirmMutation.isPending ? 'Processando…' : 'Confirmar'}</button></div></div></LoteModal>}
+    {confirm && <LoteModal title={confirm.type === 'cancelar' ? 'Cancelar esta venda?' : 'Encerrar o lote?'} busy={confirmMutation.isPending} onClose={() => setConfirm(null)}><div className="space-y-5"><p className="text-sm leading-relaxed text-slate-600">{confirm.type === 'cancelar' ? `Você realmente deseja cancelar esta venda? As unidades voltarão ao estoque e as parcelas serão canceladas. O valor recebido de ${money(confirm.recebido)} será estornado no financeiro. O histórico será preservado. Nenhum PIX ou reembolso bancário será enviado automaticamente.` : 'Confira o resultado e os pagamentos. O encerramento exige todas as unidades vendidas e nenhuma conta em aberto.'}</p><ErrorMessage error={confirmMutation.error} /><div className="flex justify-end gap-3"><button className={secondaryClass} disabled={confirmMutation.isPending} onClick={() => setConfirm(null)}>Voltar</button><button className={primaryClass} disabled={confirmMutation.isPending} onClick={() => confirmMutation.mutate()}>{confirmMutation.isPending ? 'Processando…' : confirm.type === 'cancelar' ? 'Sim, cancelar e estornar' : 'Confirmar'}</button></div></div></LoteModal>}
   </div>;
 }

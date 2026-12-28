@@ -11,9 +11,10 @@ interface Props {
   loadingAction: boolean;
   canConfirm?: boolean;
   onManageLote?: () => void;
+  onCancelLote?: () => void;
 }
 
-const HeaderVenda: React.FC<Props> = ({ pedido, onBack, onEdit, onConfirm, onDelete, loadingAction, canConfirm, onManageLote }) => {
+const HeaderVenda: React.FC<Props> = ({ pedido, onBack, onEdit, onConfirm, onDelete, loadingAction, canConfirm, onManageLote, onCancelLote }) => {
   const isConcluido = pedido.status === 'CONCLUIDO';
   const isCancelado = pedido.status === 'CANCELADO';
   const isRascunho = pedido.status === 'RASCUNHO';
@@ -80,6 +81,7 @@ const HeaderVenda: React.FC<Props> = ({ pedido, onBack, onEdit, onConfirm, onDel
             </>
           )}
 
+          {isConcluido && pedido.lote_id && onCancelLote && <button type="button" onClick={onCancelLote} disabled={loadingAction} className="dc-button px-4 py-2.5 text-rose-700 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold disabled:opacity-50">Cancelar venda</button>}
           {isConcluido && (
             <div className="px-4 py-2.5 bg-emerald-50 text-emerald-600 font-semibold text-xs normal-case tracking-normal rounded-xl border border-emerald-100 flex items-center">
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path d="M5 13l4 4L19 7" /></svg>

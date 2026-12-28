@@ -54,6 +54,9 @@ export const LotesService = {
   async cancelarVenda(vendaId: string): Promise<void> {
     await rpc('cancelar_venda_lote', { p_venda_id: vendaId });
   },
+  async estornarCancelarVenda(vendaId: string, recebidoEsperado: number): Promise<void> {
+    await rpc('estornar_cancelar_venda_lote', { p_venda_id: vendaId, p_recebido_esperado: recebidoEsperado });
+  },
   async encerrar(loteId: string): Promise<void> {
     await rpc('encerrar_lote', { p_lote_id: loteId });
   },
