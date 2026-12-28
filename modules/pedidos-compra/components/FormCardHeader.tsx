@@ -3,13 +3,14 @@ import React from 'react';
 
 interface Props {
   id?: string;
+  entradaEmLote?: boolean;
   isSaving: boolean;
   isLocked: boolean;
   onBack: () => void;
   onSave: () => void;
 }
 
-const FormCardHeader: React.FC<Props> = ({ id, isSaving, isLocked, onBack, onSave }) => {
+const FormCardHeader: React.FC<Props> = ({ id, entradaEmLote, isSaving, isLocked, onBack, onSave }) => {
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between dc-panel shadow-slate-200/50 animate-in fade-in duration-700">
       <div>
@@ -20,7 +21,7 @@ const FormCardHeader: React.FC<Props> = ({ id, isSaving, isLocked, onBack, onSav
            </p>
         </div>
         <h1 className="dc-page-title">
-          {id ? 'Editar Registro' : 'Nova Intenção de Compra'}
+          {id ? 'Editar Registro' : entradaEmLote ? 'Nova entrada em lote' : 'Nova Intenção de Compra'}
         </h1>
         <p className="text-sm font-medium text-slate-400">
           Atualize as informações da negociação e os termos do contrato.
@@ -46,7 +47,7 @@ const FormCardHeader: React.FC<Props> = ({ id, isSaving, isLocked, onBack, onSav
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           )}
-          Salvar Alterações
+          {entradaEmLote && !id ? 'Continuar para ficha do lote' : 'Salvar Alterações'}
         </button>
       </div>
     </div>

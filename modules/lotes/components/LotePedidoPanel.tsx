@@ -29,11 +29,11 @@ export default function LotePedidoPanel({ pedido }: { pedido: IPedidoCompra }) {
       {pedido.status === 'RASCUNHO'
         ? entrada
           ? `Lote configurado: ${entrada.descricao} · ${entrada.quantidade} unidades. O card de estoque será criado ao confirmar a entrada.`
-          : 'Defina o lote e a quantidade na tela Adicionar Veículo (ou edite a ficha já cadastrada).'
+          : 'Use Cadastrar lote para informar a descrição, quantidade e custo total da compra.'
         : 'A conversão de uma compra já concluída exige um único veículo disponível representando o conjunto.'}
     </p>}
     {entrada && pedido.status === 'RASCUNHO' && <div className="px-6 pb-6">
-      <Link className={secondaryClass} to={`/pedidos-compra/${pedido.id}/veiculo/editar/${pedido.veiculos?.[0]?.id}`}>Editar ficha e quantidade</Link>
+      <Link className={secondaryClass} to={`/pedidos-compra/${pedido.id}/veiculo/editar/${pedido.veiculos?.[0]?.id}?tipo=lote`}>Editar ficha e quantidade</Link>
     </div>}
     {open && vehicle && <LoteModal title="Controlar esta compra como lote" busy={create.isPending} onClose={() => setOpen(false)}><form className="space-y-5" onSubmit={event => { event.preventDefault(); create.mutate(); }}><p className="rounded-xl bg-indigo-50 p-4 text-sm leading-relaxed text-indigo-900">A compra de <strong>{money(vehicle.valor_custo)}</strong> será distribuída entre as unidades. Os pagamentos existentes permanecem vinculados ao pedido.</p><Field label="Descrição do lote"><input className={fieldClass} required maxLength={200} value={descricao} onChange={event => setDescricao(event.target.value)} /></Field><Field label="Quantidade de unidades" hint={quantidade > 0 ? `Custo inicial por unidade: ${money(vehicle.valor_custo / quantidade)}` : undefined}><input className={fieldClass} type="number" min="2" max="1000" step="1" required value={quantidade} onChange={event => setQuantidade(Number(event.target.value))} /></Field><ErrorMessage error={create.error} /><div className="flex justify-end gap-3"><button type="button" disabled={create.isPending} className={secondaryClass} onClick={() => setOpen(false)}>Voltar</button><button disabled={create.isPending || !descricao.trim()} className={primaryClass}>{create.isPending ? 'Criando lote…' : 'Criar controle de lote'}</button></div></form></LoteModal>}
   </section>;

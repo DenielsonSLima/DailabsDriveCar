@@ -79,7 +79,7 @@ const FormCardFinance: React.FC<Props> = ({ formData, onChange, isConsignacao = 
         </div>
 
         {/* Badge de Lucro Rápido */}
-        {!isConsignacao && venda > 0 && (
+        {!isConsignacao && !entradaEmLote && venda > 0 && (
           <div className={`flex items-center gap-3 px-3 py-2 rounded-2xl border animate-in zoom-in-95 duration-500 ${lucro >= 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-rose-50 border-rose-100 text-rose-700'}`}>
             <div className="text-right">
               <p className="text-xs font-semibold normal-case tracking-normal opacity-70">Resultado Previsto</p>
@@ -121,7 +121,7 @@ const FormCardFinance: React.FC<Props> = ({ formData, onChange, isConsignacao = 
               </div>
             </div>
           )}
-          <div>
+          {!entradaEmLote && <div>
             <label className="block text-xs font-semibold text-emerald-600 normal-case mb-3 ml-1 tracking-normal">Preço de Venda (Anúncio)</label>
             <div className="relative">
               <span className="absolute left-5 top-1/2 -translate-y-1/2 text-emerald-500 font-bold text-xl">R$</span>
@@ -132,10 +132,10 @@ const FormCardFinance: React.FC<Props> = ({ formData, onChange, isConsignacao = 
                 className="dc-input w-full bg-white border-2 border-emerald-100 rounded-xl px-6 py-5 pl-14 text-2xl font-semibold text-[#111827] outline-none focus:border-emerald-500 transition-all shadow-sm"
               />
             </div>
-          </div>
+          </div>}
 
           {/* Card Detalhado de Performance */}
-          {!isConsignacao && venda > 0 && (
+          {!isConsignacao && !entradaEmLote && venda > 0 && (
             <div className={`mt-4 p-6 rounded-2xl border-2 animate-in slide-in-from-top-4 duration-500 ${lucro >= 0 ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`}>
               <div className="flex justify-between items-end">
                 <div>

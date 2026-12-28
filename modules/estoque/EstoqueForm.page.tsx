@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { IVeiculo } from './estoque.types';
 import { EstoqueService } from './estoque.service';
@@ -180,8 +180,9 @@ const EstoqueFormPage: React.FC = () => {
   const navigate = useNavigate();
   const { id, pedidoId } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const isEntradaCompra = !!pedidoId && location.pathname.startsWith('/pedidos-compra/');
-  const veioDoAtalhoLote = isEntradaCompra && searchParams.get('tipo') === 'lote';
+  const veioDoAtalhoLote = isEntradaCompra && (location.pathname.endsWith('/adicionar-lote') || searchParams.get('tipo') === 'lote');
   const [pedidoCompra, setPedidoCompra] = useState<IPedidoCompra | null>(null);
   const [tipoEntrada, setTipoEntrada] = useState<'individual' | 'lote'>('individual');
   const [quantidadeLote, setQuantidadeLote] = useState('');
@@ -225,10 +226,11 @@ const EstoqueFormPage: React.FC = () => {
   const outroVeiculo = veiculosDoPedido.some(v => v.id !== id);
   const outroLote = veiculosDoPedido.some(v => v.id !== id && (v.lote_id || v.entrada_lote_quantidade));
   const lotePermitido = isEntradaCompra && pedidoCompra?.status === 'RASCUNHO' && !isConsignacao && !outroVeiculo;
-  const entradaEmLote = lotePermitido && tipoEntrada === 'lote';
+  const loteObrigatorio = veioDoAtalhoLote || (isEntradaCompra && !!getEntradaLote(formData));
+  const entradaEmLote = lotePermitido && (loteObrigatorio || tipoEntrada === 'lote');
   const fichaDestePedido = !id || veiculosDoPedido.some(v => v.id === id && formData.id === id);
   const podeSalvar = (!id || formData.id === id) && (!isEntradaCompra ||
-    (pedidoCompra?.status === 'RASCUNHO' && !outroLote && fichaDestePedido));
+    (pedidoCompra?.status === 'RASCUNHO' && !outroLote && fichaDestePedido && (!loteObrigatorio || lotePermitido)));
 
   useEffect(() => {
     let ativo = true;
@@ -289,7 +291,7 @@ const EstoqueFormPage: React.FC = () => {
 
   const handleBack = () => {
     if (pedidoId) {
-      navigate(`/pedidos-compra/${pedidoId}${veioDoAtalhoLote ? '?tipo=lote' : ''}`);
+      navigate(`/pedidos-compra/${pedidoId}${loteObrigatorio || tipoEntrada === 'lote' ? '?tipo=lote' : ''}`);
     } else {
       navigate(-1);
     }
@@ -417,6 +419,8 @@ const EstoqueFormPage: React.FC = () => {
     try {
       await EstoqueService.save({
         ...formData,
+        // A ficha do lote representa o conjunto, não um cadastro de placa/chassi.
+        ...(entradaEmLote && !id && { placa: null, chassi: null, renavam: null, km: 0 }),
         ...(isEntradaCompra && {
           pedido_id: pedidoId,
           entrada_lote_quantidade: entradaEmLote ? Number(quantidadeLote) : null,
@@ -432,7 +436,7 @@ const EstoqueFormPage: React.FC = () => {
 
       const targetPedidoId = pedidoId || formData.pedido_id;
       if (location.pathname.includes('/pedidos-compra/')) {
-        navigate(`/pedidos-compra/${targetPedidoId}`);
+        navigate(`/pedidos-compra/${targetPedidoId}${entradaEmLote ? '?tipo=lote' : ''}`);
       } else if (location.pathname.includes('/pedidos-venda/')) {
         navigate(`/pedidos-venda/${targetPedidoId}`);
       } else {
@@ -488,10 +492,10 @@ const EstoqueFormPage: React.FC = () => {
             </button>
             <div>
               <h1 className="dc-page-title text-2xl font-semibold text-slate-900 normal-case tracking-normal leading-none">
-                {id ? 'Editar Veículo' : 'Adicionar Veículo'}
+                {entradaEmLote || loteObrigatorio ? (id ? 'Editar ficha do lote' : 'Cadastrar lote de veículos') : id ? 'Editar Veículo' : 'Adicionar Veículo'}
               </h1>
               <p className="dc-page-subtitle">
-                {pedidoId ? 'Contexto: Pedido de Compra' : 'Gestão de Estoque'}
+                {entradaEmLote || loteObrigatorio ? 'Entrada em lote · uma ficha para todas as unidades' : pedidoId ? 'Contexto: Pedido de Compra' : 'Gestão de Estoque'}
               </p>
             </div>
           </div>
@@ -500,27 +504,31 @@ const EstoqueFormPage: React.FC = () => {
             disabled={isSaving || !podeSalvar}
             className="dc-button px-8 py-3 bg-indigo-600 text-white font-semibold text-xs normal-case tracking-normal rounded-xl hover:bg-indigo-700 shadow-sm transition-all active:scale-95 disabled:opacity-50"
           >
-            {isSaving ? 'Salvando...' : entradaEmLote ? 'Salvar ficha do lote' : 'Salvar Ficha'}
+            {isSaving ? 'Salvando...' : (entradaEmLote || loteObrigatorio) ? 'Salvar ficha do lote' : 'Salvar Ficha'}
           </button>
         </div>
       </div>
 
       <div className="min-w-0 max-w-7xl mx-auto mt-6 space-y-4">
         {isEntradaCompra && !podeSalvar && <p role="alert" className="mx-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-          {!fichaDestePedido ? 'Não foi possível carregar uma ficha vinculada a este pedido.' : outroLote ? 'Este pedido já tem uma ficha de lote. Edite essa ficha ou abra uma nova entrada para outro lote.' : 'A ficha só pode ser alterada em um pedido em preparação.'}
+          {loteObrigatorio && !lotePermitido ? 'Não é possível cadastrar um lote neste pedido. Use uma compra própria em preparação, sem outras fichas.' : !fichaDestePedido ? 'Não foi possível carregar uma ficha vinculada a este pedido.' : outroLote ? 'Este pedido já tem uma ficha de lote. Edite essa ficha ou abra uma nova entrada para outro lote.' : 'A ficha só pode ser alterada em um pedido em preparação.'}
         </p>}
         {isEntradaCompra && podeSalvar && <FormCardTipoEntrada
-          entradaEmLote={entradaEmLote} lotePermitido={lotePermitido} consignacao={isConsignacao}
+          entradaEmLote={entradaEmLote} lotePermitido={lotePermitido} consignacao={isConsignacao} loteObrigatorio={loteObrigatorio}
           onTipoChange={setTipoEntrada} quantidade={quantidadeLote} onQuantidadeChange={setQuantidadeLote}
           descricao={descricaoLote} onDescricaoChange={setDescricaoLote} custoTotal={Number(formData.valor_custo || 0)}
           disabled={isSaving}
         />}
-        <FormCardIdentification formData={formData} onChange={handleUpdateField} onConsultaPlaca={handleConsultaPlaca} onNotification={showToast} />
-        <FormCardGallery formData={formData} onChange={handleUpdateField} onNotification={showToast} />
-        <FormCardFinance formData={formData} onChange={handleUpdateField} onNotification={showToast} isConsignacao={isConsignacao} entradaEmLote={entradaEmLote} />
-        <FormCardTechnical formData={formData} cores={cores} onChange={handleUpdateField} />
-        <FormCardChecklist formData={formData} onChange={handleUpdateField} />
-        <FormCardObservations formData={formData} onChange={handleUpdateField} />
+        {(!loteObrigatorio || lotePermitido) && <>
+          <FormCardIdentification formData={formData} onChange={handleUpdateField} onConsultaPlaca={handleConsultaPlaca} onNotification={showToast} entradaEmLote={entradaEmLote} />
+          {!entradaEmLote && <FormCardGallery formData={formData} onChange={handleUpdateField} onNotification={showToast} />}
+          <FormCardFinance formData={formData} onChange={handleUpdateField} onNotification={showToast} isConsignacao={isConsignacao} entradaEmLote={entradaEmLote} />
+          {!entradaEmLote && <>
+            <FormCardTechnical formData={formData} cores={cores} onChange={handleUpdateField} />
+            <FormCardChecklist formData={formData} onChange={handleUpdateField} />
+          </>}
+          <FormCardObservations formData={formData} onChange={handleUpdateField} />
+        </>}
       </div>
 
       {/* ===== WIZARD MODAIS ===== */}

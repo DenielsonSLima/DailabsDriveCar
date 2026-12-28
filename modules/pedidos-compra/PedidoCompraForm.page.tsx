@@ -74,7 +74,7 @@ const PedidoCompraFormPage: React.FC = () => {
       invalidatePedidosCompraOverview(queryClient);
       invalidatePedidoCompraDetails(queryClient, result.id);
       if (!id && result.status === 'RASCUNHO') {
-        navigate(`/pedidos-compra/${result.id}/adicionar-veiculo${novaEntradaEmLote ? '?tipo=lote' : ''}`);
+        navigate(`/pedidos-compra/${result.id}/${novaEntradaEmLote ? 'adicionar-lote' : 'adicionar-veiculo'}`);
         return;
       }
       navigate(`/pedidos-compra/${result.id}`);
@@ -158,6 +158,7 @@ const PedidoCompraFormPage: React.FC = () => {
     <div className="max-w-4xl mx-auto space-y-8 pb-32 animate-in fade-in duration-500">
       <FormCardHeader
         id={id}
+        entradaEmLote={novaEntradaEmLote}
         isSaving={saveMutation.isPending}
         isLocked={false}
         onBack={() => navigate(-1)}
@@ -165,7 +166,7 @@ const PedidoCompraFormPage: React.FC = () => {
       />
 
       {novaEntradaEmLote && <p className="rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-950">
-        <strong>Nova entrada em lote.</strong> Salve o pedido. Na tela <strong>Adicionar Veículo</strong>, informe a quantidade e o custo total do lote.
+        <strong>Entrada em lote.</strong> Salve os dados da compra e continue para a ficha do lote: quantidade, descrição, categoria, modelo e custo total. Não é necessário cadastrar cada unidade agora.
       </p>}
 
       {isConcluido && (

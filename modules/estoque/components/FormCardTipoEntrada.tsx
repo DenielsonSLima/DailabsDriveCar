@@ -5,6 +5,7 @@ import { isQuantidadeLoteValida } from '../../pedidos-compra/entrada-lote';
 interface Props {
   entradaEmLote: boolean;
   lotePermitido: boolean;
+  loteObrigatorio?: boolean;
   consignacao: boolean;
   quantidade: string;
   descricao: string;
@@ -18,7 +19,7 @@ interface Props {
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function FormCardTipoEntrada({
-  entradaEmLote, lotePermitido, consignacao, quantidade, descricao, custoTotal, disabled,
+  entradaEmLote, lotePermitido, consignacao, quantidade, descricao, custoTotal, disabled, loteObrigatorio = false,
   onTipoChange, onQuantidadeChange, onDescricaoChange,
 }: Props) {
   const total = Number(quantidade);
@@ -27,8 +28,8 @@ export default function FormCardTipoEntrada({
   return (
     <section className="dc-panel mx-4">
       <fieldset disabled={disabled} className="min-w-0 space-y-3">
-        <legend className="dc-section-title mb-3 text-slate-900">Tipo de entrada</legend>
-        <div className="grid grid-cols-2 gap-3">
+        <legend className="dc-section-title mb-3 text-slate-900">{loteObrigatorio ? 'Dados do lote' : 'Tipo de entrada'}</legend>
+        {!loteObrigatorio && <div className="grid grid-cols-2 gap-3">
           {(['individual', 'lote'] as const).map(tipo => {
             const isLote = tipo === 'lote';
             const selecionado = entradaEmLote === isLote;
@@ -40,7 +41,7 @@ export default function FormCardTipoEntrada({
               </label>
             );
           })}
-        </div>
+        </div>}
         {!lotePermitido && <p className="text-xs text-slate-600">
           {consignacao ? 'Consignação é cadastrada como entrada individual.' : 'Para cadastrar um lote, use uma entrada com uma única ficha.'}
         </p>}
@@ -59,7 +60,7 @@ export default function FormCardTipoEntrada({
             </label>
           </div>
           <p id="entrada-lote-ajuda" className={`text-xs ${quantidade !== '' && !valido ? 'font-semibold text-rose-700' : 'text-indigo-900'}`}>
-            Cadastre uma ficha para o lote e informe o custo total abaixo. Quantidade: 2 a 1.000 unidades.
+            Informe a quantidade e o custo total da compra. Identificações individuais poderão ser registradas depois, no controle do lote. Quantidade: 2 a 1.000 unidades.
             {valido && custoTotal > 0 && ` Custo médio: ${currency.format(custoTotal / total)} por unidade.`}
           </p>
         </div>}

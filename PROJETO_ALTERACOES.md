@@ -1,5 +1,13 @@
 # Histórico de Alterações do Projeto
 
+## [2026-12-28] — Entrada em lote com ficha dedicada
+
+- Novo pedido de lote abre uma rota própria, sem placa, chassi, quilometragem, checklist ou preço de anúncio individual.
+- Mantidas categoria, marca, modelo, versão, quantidade, descrição, custo total e participação societária; confirmação atômica existente preservada.
+- Rascunhos permitem cadastrar ou editar a ficha de lote, com modo protegido contra troca silenciosa para individual. Testes de navegação, salvamento fictício, estoque e cancelamento.
+
+---
+
 ## [2026-12-28] — Cancelamento de venda de lote com estorno
 
 - Ação no pedido de venda e na aba Saídas, com confirmação explícita do montante recebido e retorno ao estoque.

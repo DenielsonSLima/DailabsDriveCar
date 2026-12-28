@@ -14,6 +14,7 @@ import ModalNovaVersao from './ModalNovaVersao';
 
 interface Props {
   formData: Partial<IVeiculo>;
+  entradaEmLote?: boolean;
   onChange: (updates: Partial<IVeiculo>) => void;
   onConsultaPlaca?: (dados: DadosParsedAPI) => void;
   onNotification?: (type: 'success' | 'error' | 'warning', message: string) => void;
@@ -33,7 +34,7 @@ const PlusButton: React.FC<{ onClick: () => void; disabled?: boolean }> = ({ onC
   </button>
 );
 
-const FormCardIdentification: React.FC<Props> = ({ formData, onChange, onConsultaPlaca, onNotification }) => {
+const FormCardIdentification: React.FC<Props> = ({ formData, onChange, onConsultaPlaca, onNotification, entradaEmLote = false }) => {
   const [showNovoModelo, setShowNovoModelo] = useState(false);
   const [showNovaVersao, setShowNovaVersao] = useState(false);
   const [isConsultando, setIsConsultando] = useState(false);
@@ -170,10 +171,10 @@ const FormCardIdentification: React.FC<Props> = ({ formData, onChange, onConsult
       <div className="dc-panel bg-white rounded-2xl p-6 border border-slate-200 shadow-sm animate-in slide-in-from-bottom-2">
         <h3 className="dc-section-title text-lg font-semibold text-slate-900 normal-case tracking-normal mb-4 flex items-center">
           <span className="w-8 h-8 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center mr-3 text-sm">01</span>
-          Identificação do Veículo
+          {entradaEmLote ? 'Modelo comum das unidades' : 'Identificação do Veículo'}
         </h3>
 
-        <div className="mb-4 grid grid-cols-1 lg:grid-cols-[minmax(240px,320px)_1fr] gap-4 items-stretch">
+        {!entradaEmLote && <div className="mb-4 grid grid-cols-1 lg:grid-cols-[minmax(240px,320px)_1fr] gap-4 items-stretch">
           <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
             <label className="block text-xs font-semibold text-slate-500 normal-case mb-4 ml-1 tracking-normal">Placa do Veículo</label>
             <div className="relative max-w-[280px] mx-auto">
@@ -237,7 +238,8 @@ const FormCardIdentification: React.FC<Props> = ({ formData, onChange, onConsult
               </p>
             )}
           </div>
-        </div>
+        </div>}
+        {entradaEmLote && <p className="mb-4 text-sm text-slate-600">Escolha o tipo, a marca, o modelo e a versão comuns ao lote. Não informe placa ou chassi nesta etapa.</p>}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           {/* Montadora */}

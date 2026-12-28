@@ -243,7 +243,7 @@ const PedidoCompraDetalhesPage: React.FC = () => {
       <LotePedidoPanel pedido={pedido} />
       {(lotePendenteDaVersaoAnterior || !configuracaoLoteValida) && pedido.status === 'RASCUNHO' && (
         <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          {lotePendenteDaVersaoAnterior ? 'Informe a quantidade na ficha do veículo antes de confirmar a entrada.' :
+          {lotePendenteDaVersaoAnterior ? 'Informe a quantidade na ficha do lote antes de confirmar a entrada.' :
             'A entrada em lote exige compra própria com uma única ficha. Revise a ficha antes de confirmar.'}
           <button type="button" className="ml-2 font-semibold underline" onClick={() =>
             navigate(`/pedidos-compra/${pedido.id}/veiculo/editar/${loteNaFicha?.id || fichas[0]?.id}${lotePendenteDaVersaoAnterior ? '?tipo=lote' : ''}`)
@@ -256,6 +256,7 @@ const PedidoCompraDetalhesPage: React.FC = () => {
           pedido={{ ...pedido, veiculos: pedido.veiculos?.filter(v => !v.lote_id) }}
           onUnlink={setUnlinkTargetId}
           isConcluido={pedido.status === 'CONCLUIDO'}
+          intencaoLote={searchParams.get('tipo') === 'lote'}
         />
       </section>}
 

@@ -404,6 +404,7 @@ const App: React.FC = () => {
                   <Route path="/pedidos-compra/:id" element={<PedidoCompraDetalhesPage />} />
                   <Route path="/pedidos-compra/:id/veiculo-detalhes/:veiculoId" element={<PedidoCompraVeiculoDetalhesPage />} />
                   <Route path="/pedidos-compra/editar/:id" element={<PedidoCompraFormPage />} />
+                  <Route path="/pedidos-compra/:pedidoId/adicionar-lote" element={<EstoqueFormPage />} />
                   <Route path="/pedidos-compra/:pedidoId/adicionar-veiculo" element={<EstoqueFormPage />} />
                   <Route path="/pedidos-compra/:pedidoId/veiculo/editar/:id" element={<EstoqueFormPage />} />
 
